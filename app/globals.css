@@ -1,1 +1,69 @@
 @import "tailwindcss";
+
+:root {
+  --paper: #faf7f0;
+  --paper-elevated: #ffffff;
+  --paper-muted: #f1ece1;
+  --ink: #171614;
+  --ink-muted: #57534e;
+  --rule: #d6cfc2;
+  --rule-strong: #171614;
+  --accent: #991b1b;
+  --accent-soft: #fef2f2;
+  --priority: #b45309;
+  --priority-soft: #fffbeb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121210;
+    --paper-elevated: #1b1a17;
+    --paper-muted: #24221e;
+    --ink: #f3efe6;
+    --ink-muted: #a8a29e;
+    --rule: #322f29;
+    --rule-strong: #e7e2d8;
+    --accent: #ef4444;
+    --accent-soft: #2c1515;
+    --priority: #f59e0b;
+    --priority-soft: #291f0d;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-elevated: var(--paper-elevated);
+  --color-paper-muted: var(--paper-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-priority: var(--priority);
+  --color-priority-soft: var(--priority-soft);
+
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.broadsheet-headline {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.broadsheet-body {
+  font-family: var(--font-serif);
+}
+
+.double-rule {
+  border-top: 3px double var(--rule-strong);
+}

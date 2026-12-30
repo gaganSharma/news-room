@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  READER
+  EDITOR
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+  ARCHIVED
+}
+
+enum FeedDisplayStyle {
+  STANDARD
+  LEAD_PHOTO
+  BREAKING_DISPATCH
+}
+
+enum CommentStatus {
+  VISIBLE
+  HIDDEN_BY_ADMIN
+}
+
+enum NotificationType {
+  PRIORITY_EDITOR_ARTICLE
+  COMMENT_REPLY
+  MODERATION_NOTICE
+}
+
+enum ReportTargetType {
+  ARTICLE
+  COMMENT
+}
+
+enum ReportReason {
+  MISINFORMATION
+  SPAM
+  HARASSMENT
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  CONTENT_HIDDEN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  bio           String?
+  beat          String?
+  role          Role      @default(READER)
+  isSuspended   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  articles      Article[]            @relation("EditorArticles")
+  votes         ArticleVote[]
+  comments      Comment[]
+  subscriptions EditorSubscription[] @relation("UserSubscriptions")
+  subscribers   EditorSubscription[] @relation("EditorSubscribers")
+  notifications Notification[]       @relation("NotificationRecipient")
+  actedAlerts   Notification[]       @relation("NotificationActor")
+  reportsFiled  Report[]             @relation("ReportsFiled")
+  reportsHandled Report[]            @relation("ReportsHandled")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Section {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  articles Article[]
+}
+
+model Article {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  title            String
+  subtitle         String?
+  locality         String           @default("Citywide")
+  feedExcerpt      String           @db.Text
+  feedSectionLabel String?
+  feedDisplayStyle FeedDisplayStyle @default(STANDARD)
+  bodyBlocks       Json
+  bodyHtml         String           @db.Text
+  coverImageUrl    String?
+  status           ArticleStatus    @default(DRAFT)
+  isPinned         Boolean          @default(false)
+  likeCount        Int              @default(0)
+  dislikeCount     Int              @default(0)
+  commentCount     Int              @default(0)
+  publishedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  editorId  String
+  editor    User    @relation("EditorArticles", fields: [editorId], references: [id], onDelete: Cascade)
+  sectionId String
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  votes         ArticleVote[]
+  comments      Comment[]
+  notifications Notification[]
+  reports       Report[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([sectionId, status, publishedAt(sort: Desc)])
+  @@index([editorId, status, publishedAt(sort: Desc)])
+}
+
+model ArticleVote {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  value     Int // 1 = like, -1 = dislike
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([articleId])
+}
+
+model Comment {
+  id        String        @id @default(cuid())
+  articleId String
+  userId    String
+  parentId  String?
+  body      String        @db.Text
+  status    CommentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  article Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+  reports Report[]
+
+  @@index([articleId, createdAt(sort: Asc)])
+}
+
+model EditorSubscription {
+  id             String   @id @default(cuid())
+  subscriberId   String
+  editorId       String
+  priorityAlerts Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  subscriber User @relation("UserSubscriptions", fields: [subscriberId], references: [id], onDelete: Cascade)
+  editor     User @relation("EditorSubscribers", fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriberId, editorId])
+  @@index([editorId])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  actorId     String?
+  articleId   String?
+  type        NotificationType
+  title       String
+  message     String
+  isPriority  Boolean          @default(false)
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  recipient User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User?    @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, isPriority, createdAt(sort: Desc)])
+}
+
+model Report {
+  id           String           @id @default(cuid())
+  reporterId   String
+  targetType   ReportTargetType
+  articleId    String?
+  commentId    String?
+  reason       ReportReason
+  details      String?          @db.Text
+  status       ReportStatus     @default(OPEN)
+  reviewedById String?
+  createdAt    DateTime         @default(now())
+  resolvedAt   DateTime?
+
+  reporter   User     @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy User?    @relation("ReportsHandled", fields: [reviewedById], references: [id], onDelete: SetNull)
+  article    Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+}
