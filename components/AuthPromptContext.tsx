@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Lock, X } from "lucide-react";
 
 export type GatedActionReason =
@@ -57,11 +59,16 @@ export function AuthPromptProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [state, setState] = useState<AuthPromptState>({
     isOpen: false,
     reason: "comment",
     callbackUrl: "/",
   });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const openAuthPrompt = useCallback(
     (reason: GatedActionReason, callbackUrl?: string) => {
@@ -70,6 +77,7 @@ export function AuthPromptProvider({
         (typeof window !== "undefined"
           ? `${window.location.pathname}${window.location.search}`
           : "/");
+      setError(null);
       setState({ isOpen: true, reason, callbackUrl: target });
     },
     []
@@ -78,6 +86,30 @@ export function AuthPromptProvider({
   const closeAuthPrompt = useCallback(() => {
     setState((prev) => ({ ...prev, isOpen: false }));
   }, []);
+
+  async function handleQuickLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+      if (!res || res.error) {
+        setError("Invalid email or password.");
+        setLoading(false);
+        return;
+      }
+      setLoading(false);
+      closeAuthPrompt();
+      router.refresh();
+    } catch {
+      setError("Sign in failed. Try again.");
+      setLoading(false);
+    }
+  }
 
   const copy = REASON_COPY[state.reason];
   const encodedCallback = encodeURIComponent(state.callbackUrl);
@@ -122,20 +154,47 @@ export function AuthPromptProvider({
               {copy.body}
             </p>
 
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <Link
-                href={`/login?callbackUrl=${encodedCallback}`}
-                onClick={closeAuthPrompt}
-                className="flex-1 bg-ink px-4 py-2.5 text-center text-sm font-semibold text-paper transition hover:opacity-90"
+            <form onSubmit={handleQuickLogin} className="mt-4 space-y-2.5">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address"
+                className="w-full border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-rule-strong focus:outline-none"
+              />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-rule-strong focus:outline-none"
+              />
+              {error && <p className="text-xs text-accent">{error}</p>}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wider text-paper transition hover:opacity-90 disabled:opacity-50"
               >
-                Sign In
-              </Link>
+                {loading ? "Signing in..." : "Sign In & Continue"}
+              </button>
+            </form>
+
+            <div className="mt-4 flex items-center justify-between border-t border-rule pt-3 text-xs">
               <Link
                 href={`/register?callbackUrl=${encodedCallback}`}
                 onClick={closeAuthPrompt}
-                className="flex-1 border border-rule-strong bg-paper px-4 py-2.5 text-center text-sm font-semibold text-ink transition hover:bg-paper-muted"
+                className="font-semibold text-accent hover:underline"
               >
                 Create Free Account
+              </Link>
+              <Link
+                href={`/login?callbackUrl=${encodedCallback}`}
+                onClick={closeAuthPrompt}
+                className="text-ink-muted hover:text-ink hover:underline"
+              >
+                More sign-in options
               </Link>
             </div>
           </div>
