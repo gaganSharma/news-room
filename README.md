@@ -14,17 +14,17 @@ An online local news platform built with **Next.js 16 (App Router)**, **Tailwind
   - `ADMIN`: Moderate reported articles/comments (`/admin/reports`), manage user roles and suspensions (`/admin/users`), and configure news sections (`/admin/sections`).
 - **Priority Editor Notifications**: Subscribing to an editor triggers high-priority notifications in `/notifications` whenever that editor publishes a new article.
 
-## Local Setup
+## Setup with Supabase PostgreSQL
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL` and `AUTH_SECRET` (optionally add `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` for Google sign-in):
+1. Copy `.env.example` to `.env`:
    ```bash
    cp .env.example .env
    ```
-2. Start PostgreSQL (e.g., via Docker):
-   ```bash
-   docker compose up -d
-   ```
-3. Push the Prisma schema and seed sample local news & accounts:
+2. In the [Supabase Dashboard](https://supabase.com/dashboard), open your project → **Connect** → **ORMs** → **Prisma**, and copy both connection strings into `.env`:
+   - `DATABASE_URL`: **Transaction pooler** (port `6543`, with `?pgbouncer=true`) for Next.js runtime queries.
+   - `DIRECT_URL`: **Direct connection** or **Session pooler** (port `5432`) for Prisma schema pushes and migrations.
+   - Also set `AUTH_SECRET` (generate via `npx auth secret`) and optionally `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`.
+3. Generate the Prisma Client, push the schema to Supabase, and seed sample local news & accounts:
    ```bash
    npm run db:generate
    npm run db:push

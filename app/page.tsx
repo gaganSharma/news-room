@@ -53,7 +53,8 @@ async function NewsFeedContent({
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border border-priority/40 bg-priority-soft px-4 py-2.5 text-xs text-ink">
           <span>
             <strong>Preview Edition:</strong> Showing sample local stories.
-            Configure <code>DATABASE_URL</code> in <code>.env</code> and run{" "}
+            Configure Supabase <code>DATABASE_URL</code> and{" "}
+            <code>DIRECT_URL</code> in <code>.env</code> and run{" "}
             <code>npm run db:push && npm run db:seed</code> for live accounts &
             publishing.
           </span>
