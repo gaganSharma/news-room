@@ -9,6 +9,7 @@ import {
   type FullArticleItem,
   type SectionSummary,
 } from "@/lib/demo-data";
+import { extractMarkdownFromBodyBlocks } from "@/lib/markdown";
 import type { ArticleBlock } from "@/lib/sanitize";
 
 export type FeedSort = "latest" | "top" | "subscribed";
@@ -359,6 +360,7 @@ export async function getArticleBySlug(
     const blocks = Array.isArray(row.bodyBlocks)
       ? (row.bodyBlocks as unknown as ArticleBlock[])
       : [];
+    const bodyMarkdown = extractMarkdownFromBodyBlocks(row.bodyBlocks);
 
     return {
       article: {
@@ -389,6 +391,7 @@ export async function getArticleBySlug(
         viewerVote,
         isSubscribedToEditor,
         bodyBlocks: blocks,
+        bodyMarkdown,
         bodyHtml: row.bodyHtml,
         comments: rootComments,
       },
