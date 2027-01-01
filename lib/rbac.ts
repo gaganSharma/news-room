@@ -1,5 +1,5 @@
 import type { Role } from "@prisma/client";
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { auth } from "@/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 
@@ -13,6 +13,7 @@ export interface SessionActor {
 }
 
 export async function getCurrentActor(): Promise<SessionActor | null> {
+  await connection();
   const session = await auth();
   if (!session?.user?.id) {
     return null;
