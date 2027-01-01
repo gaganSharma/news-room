@@ -1,7 +1,9 @@
+import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 
 const ALLOWED_TAGS = [
   "p",
+  "h1",
   "h2",
   "h3",
   "h4",
@@ -11,10 +13,20 @@ const ALLOWED_TAGS = [
   "li",
   "strong",
   "em",
+  "del",
   "u",
   "a",
   "br",
   "hr",
+  "code",
+  "pre",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "img",
 ];
 
 export function sanitizeArticleHtml(dirty: string): string {
@@ -22,8 +34,12 @@ export function sanitizeArticleHtml(dirty: string): string {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "target", "rel"],
+      img: ["src", "alt", "title"],
     },
     allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemesByTag: {
+      img: ["http", "https"],
+    },
     transformTags: {
       a: sanitizeHtml.simpleTransform("a", {
         rel: "noopener noreferrer nofollow",
@@ -31,6 +47,16 @@ export function sanitizeArticleHtml(dirty: string): string {
       }),
     },
   });
+}
+
+export function markdownToSafeHtml(markdown: string): string {
+  const rawHtml = marked.parse(markdown, {
+    gfm: true,
+    breaks: true,
+    async: false,
+  }) as string;
+
+  return sanitizeArticleHtml(rawHtml);
 }
 
 export function slugify(input: string): string {

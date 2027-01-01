@@ -1,3 +1,4 @@
+import { extractMarkdownFromBodyBlocks } from "@/lib/markdown";
 import { blocksToHtml, type ArticleBlock } from "@/lib/sanitize";
 
 export interface SectionSummary {
@@ -54,6 +55,7 @@ export interface CommentItem {
 
 export interface FullArticleItem extends FeedArticleItem {
   bodyHtml: string;
+  bodyMarkdown: string;
   bodyBlocks: ArticleBlock[];
   updatedAt: string;
   comments: CommentItem[];
@@ -251,6 +253,7 @@ export const DEMO_ARTICLES: FullArticleItem[] = RAW_DEMO_ARTICLES.map((item) => 
   viewerVote: 0,
   isSubscribedToEditor: false,
   bodyBlocks: item.blocks,
+  bodyMarkdown: extractMarkdownFromBodyBlocks(item.blocks),
   bodyHtml: blocksToHtml(item.blocks),
   comments: [
     {

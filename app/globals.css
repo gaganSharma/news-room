@@ -67,3 +67,16 @@ body {
 .double-rule {
   border-top: 3px double var(--rule-strong);
 }
+
+.article-markdown strong {
+  font-weight: 700;
+}
+
+.article-markdown em {
+  font-style: italic;
+}
+
+.article-markdown del {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}

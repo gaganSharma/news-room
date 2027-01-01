@@ -15,6 +15,7 @@ import {
 import type { CommentItem, FullArticleItem } from "@/lib/demo-data";
 import { formatFullTimestamp, formatRelativeTime } from "@/lib/time";
 import { useAuthPrompt } from "@/components/AuthPromptContext";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 
 interface ArticleViewProps {
   article: FullArticleItem;
@@ -295,27 +296,12 @@ export function ArticleView({
       )}
 
       {/* Full Article Body */}
-      <div className="broadsheet-body mt-7 space-y-6 text-lg leading-relaxed text-ink">
-        {article.bodyBlocks && article.bodyBlocks.length > 0 ? (
-          article.bodyBlocks.map((block) => (
-            <section key={block.id} className="space-y-2">
-              {block.heading && (
-                <h2 className="broadsheet-headline pt-2 text-2xl font-bold text-ink">
-                  {block.heading}
-                </h2>
-              )}
-              {block.text
-                .split(/\n{2,}/)
-                .map((p) => p.trim())
-                .filter(Boolean)
-                .map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
-            </section>
-          ))
+      <div className="mt-7">
+        {article.bodyMarkdown ? (
+          <MarkdownRenderer content={article.bodyMarkdown} />
         ) : (
           <div
-            className="space-y-4"
+            className="article-markdown broadsheet-body space-y-4 text-lg leading-relaxed text-ink"
             dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
           />
         )}

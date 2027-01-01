@@ -2,22 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { requireActor } from "@/lib/rbac";
-import {
-  blocksToHtml,
-  sanitizeArticleHtml,
-  slugify,
-  type ArticleBlock,
-} from "@/lib/sanitize";
+import { markdownToSafeHtml, slugify } from "@/lib/sanitize";
+import type { StoredMarkdownBody } from "@/lib/markdown";
 import { fanOutPriorityArticleNotifications } from "@/lib/notifications";
 
-const blockSchema = z.object({
-  id: z.string().min(1),
-  heading: z.string().max(160).optional(),
-  text: z.string().trim().min(1, "Section text cannot be empty").max(15000),
-});
-
 const createArticleSchema = z.object({
-  title: z.string().trim().min(5, "Headline must be at least 5 characters").max(200),
+  title: z
+    .string()
+    .trim()
+    .min(5, "Headline must be at least 5 characters")
+    .max(200),
   subtitle: z.string().trim().max(300).optional().nullable(),
   sectionId: z.string().cuid("Please choose a valid news section"),
   locality: z.string().trim().min(2).max(80).default("Citywide"),
@@ -31,10 +25,20 @@ const createArticleSchema = z.object({
   feedDisplayStyle: z
     .enum(["STANDARD", "LEAD_PHOTO", "BREAKING_DISPATCH"])
     .default("STANDARD"),
-  blocks: z.array(blockSchema).min(1, "Article must have at least one section"),
-  selectedFeedBlockId: z.string().optional(),
+  bodyMarkdown: z
+    .string()
+    .trim()
+    .min(20, "Article body must be at least 20 characters")
+    .max(100000, "Article body is too long"),
   feedSectionLabel: z.string().trim().max(120).optional().nullable(),
-  feedExcerpt: z.string().trim().min(10, "Feed excerpt must be at least 10 characters").max(1200).optional(),
+  feedExcerpt: z
+    .string()
+    .trim()
+    .min(
+      10,
+      "Please enter a summary section (at least 10 characters) to display on the news feed"
+    )
+    .max(1200, "Feed summary section must be at most 1200 characters"),
   status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
 });
 
@@ -101,21 +105,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const blocks: ArticleBlock[] = data.blocks.map((b) => ({
-      id: b.id,
-      heading: b.heading?.trim() || undefined,
-      text: b.text.trim(),
-    }));
-
-    const selectedBlock =
-      blocks.find((b) => b.id === data.selectedFeedBlockId) ?? blocks[0];
-    const resolvedFeedExcerpt = (
-      data.feedExcerpt?.trim() || selectedBlock.text
-    ).slice(0, 1200);
-    const resolvedFeedLabel =
-      data.feedSectionLabel?.trim() || selectedBlock.heading || null;
-
-    const bodyHtml = sanitizeArticleHtml(blocksToHtml(blocks));
+    const storedBody: StoredMarkdownBody = {
+      format: "markdown",
+      markdown: data.bodyMarkdown,
+    };
+    const bodyHtml = markdownToSafeHtml(data.bodyMarkdown);
 
     const baseSlug = slugify(data.title) || "local-dispatch";
     const existingSlug = await prisma.article.findUnique({
@@ -138,9 +132,9 @@ export async function POST(req: Request) {
           locality: data.locality,
           coverImageUrl: data.coverImageUrl?.trim() || null,
           feedDisplayStyle: data.feedDisplayStyle,
-          feedExcerpt: resolvedFeedExcerpt,
-          feedSectionLabel: resolvedFeedLabel,
-          bodyBlocks: blocks as unknown as object,
+          feedExcerpt: data.feedExcerpt,
+          feedSectionLabel: data.feedSectionLabel?.trim() || null,
+          bodyBlocks: storedBody as unknown as object,
           bodyHtml,
           status: data.status,
           publishedAt: isPublishing ? new Date() : null,

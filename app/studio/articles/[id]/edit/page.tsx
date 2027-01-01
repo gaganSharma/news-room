@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { getCurrentActor, isEditorOrAdmin } from "@/lib/rbac";
 import { getActiveSections } from "@/lib/news-queries";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
-import type { ArticleBlock } from "@/lib/sanitize";
+import { extractMarkdownFromBodyBlocks } from "@/lib/markdown";
 import { ArticleComposer } from "@/components/ArticleComposer";
 
 async function EditArticleContent({
@@ -43,9 +43,7 @@ async function EditArticleContent({
   if (!article) notFound();
   if (article.editorId !== actor.id && actor.role !== "ADMIN") redirect("/studio");
 
-  const blocks = Array.isArray(article.bodyBlocks)
-    ? (article.bodyBlocks as unknown as ArticleBlock[])
-    : [];
+  const bodyMarkdown = extractMarkdownFromBodyBlocks(article.bodyBlocks);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -64,7 +62,7 @@ async function EditArticleContent({
           Edit Dispatch
         </p>
         <h1 className="broadsheet-headline mt-1 text-3xl font-bold text-ink">
-          Update Article & Feed Section
+          Edit Article &amp; Feed Summary
         </h1>
       </header>
 
@@ -79,7 +77,7 @@ async function EditArticleContent({
           locality: article.locality,
           coverImageUrl: article.coverImageUrl ?? "",
           feedDisplayStyle: article.feedDisplayStyle,
-          blocks,
+          bodyMarkdown,
           feedSectionLabel: article.feedSectionLabel ?? "",
           feedExcerpt: article.feedExcerpt,
           status:
