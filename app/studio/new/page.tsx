@@ -30,7 +30,7 @@ async function NewArticleContent() {
           New Dispatch
         </p>
         <h1 className="broadsheet-headline mt-1 text-3xl font-bold text-ink">
-          Write & Select Feed Section
+          Write Article &amp; Feed Summary
         </h1>
       </header>
 
