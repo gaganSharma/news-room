@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaUrl: string | undefined;
 };
 
 const PLACEHOLDER_MARKERS = [
@@ -17,12 +18,35 @@ export function isDatabaseConfigured(): boolean {
   return !PLACEHOLDER_MARKERS.some((marker) => url.includes(marker));
 }
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+function getPrismaClient(): PrismaClient {
+  const currentUrl = process.env.DATABASE_URL?.trim();
+
+  if (
+    globalForPrisma.prisma &&
+    globalForPrisma.prismaUrl === currentUrl
+  ) {
+    return globalForPrisma.prisma;
+  }
+
+  if (globalForPrisma.prisma) {
+    void globalForPrisma.prisma.$disconnect().catch(() => {});
+  }
+
+  const client = new PrismaClient({
+    ...(currentUrl ? { datasourceUrl: currentUrl } : {}),
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = client;
+  globalForPrisma.prismaUrl = currentUrl;
+
+  return client;
 }
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
