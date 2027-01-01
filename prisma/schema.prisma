@@ -101,6 +101,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Session {
@@ -110,6 +111,8 @@ model Session {
   expires      DateTime
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model VerificationToken {
@@ -117,7 +120,7 @@ model VerificationToken {
   token      String   @unique
   expires    DateTime
 
-  @@unique([identifier, token])
+  @@id([identifier, token])
 }
 
 model Section {
@@ -199,6 +202,8 @@ model Comment {
   reports Report[]
 
   @@index([articleId, createdAt(sort: Asc)])
+  @@index([userId])
+  @@index([parentId])
 }
 
 model EditorSubscription {
@@ -232,6 +237,8 @@ model Notification {
   article   Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, isRead, isPriority, createdAt(sort: Desc)])
+  @@index([actorId])
+  @@index([articleId])
 }
 
 model Report {
@@ -253,4 +260,8 @@ model Report {
   comment    Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt(sort: Desc)])
+  @@index([reporterId])
+  @@index([reviewedById])
+  @@index([articleId])
+  @@index([commentId])
 }
